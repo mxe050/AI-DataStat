@@ -948,7 +948,7 @@ const SLIDES = [
   </div>
   <div class="panel amber">
     <div class="panel-title">Part 3 ─ 2002 年の統計手法の問題点</div>
-    <p class="article">同じ論文を 2026 年の基準で吟味する。データ駆動型変数選択、EPV 不足、完全分離、楽観バイアス、再現不能、STROBE チェック ─ 6 つの問題点を可視化する。</p>
+    <p class="article">同じ論文を 2026 年の基準で吟味する。データ駆動型変数選択、<strong>多重共線性の診断</strong>、EPV 不足、完全分離、楽観バイアス、再現不能、STROBE チェックを扱う。6 つの問題点に加え、因子を解釈する前提となる多重共線性を可視化する。</p>
   </div>
   <div class="panel green">
     <div class="panel-title">Part 4 ─ もし今やり直すなら：R + AI で再解析</div>
@@ -2114,12 +2114,12 @@ OR = 999 は数学的に <strong>OR = ∞ の近似</strong>。CI 1.59–1216 �
 <div class="section-slide slide-inner">
   <div class="part-num">03</div>
   <h2>2002 年の統計手法を吟味する</h2>
-  <p class="section-desc">Part 2 で読み取った論文を、2026 年の基準で批判的に見直します。データ駆動型変数選択、EPV 不足、完全分離、楽観バイアス、再現不能、STROBE 充足度 ── <strong>6 つの問題点</strong> を引用文献付きで一つずつ可視化し、最後に <strong>「もし今書き直すなら」</strong> と <strong>「Part 4 で使う新統計手法のプレビュー」</strong> へ繋ぎます。</p>
+  <p class="section-desc">Part 2 で読み取った論文を、2026 年の基準で批判的に見直します。データ駆動型変数選択、<strong>多重共線性の診断</strong>、EPV 不足、完全分離、楽観バイアス、再現不能、STROBE 充足度を扱う。6 つの問題点に加え、因子選択を解釈する前提となる共線性を、引用文献付きで可視化し、最後に <strong>「もし今書き直すなら」</strong> と <strong>「Part 4 で使う新統計手法のプレビュー」</strong> へ繋ぎます。</p>
   <div class="section-bridge">
     <strong>Part 2 からの接続：</strong>論文の中身（特に Table 3-4 の OR 999 の異常値）を見て「これは大丈夫なのか？」と感じたはず。本章ではその違和感の正体を、現代の統計学の用語で 1 つずつ言語化します。
   </div>
   <div class="section-bridge" style="margin-top:10px">
-    <strong>この章で学ぶこと：</strong>2002 年当時のワークフロー → 単変量スクリーニングの危険（Sun 1996）→ EPV 不足（Peduzzi 1996）→ 完全分離とインタラクティブ実演 → 楽観バイアスと内部・外部検証（TRIPOD+AI 2024）→ 統計ソフトウェア記載の重要性 → STROBE 22 項目チェック → 「もし今書き直すなら」→ Part 4 で使う新統計手法プレビュー（GLM / Firth / ROC）。
+    <strong>この章で学ぶこと：</strong>2002 年当時のワークフロー → 単変量スクリーニングの危険（Sun 1996）→ <strong>多重共線性の診断と目的別の対応</strong>（Fox &amp; Monette 1992; O'Brien 2007）→ EPV 不足（Peduzzi 1996）→ 完全分離とインタラクティブ実演 → 楽観バイアスと内部・外部検証（TRIPOD+AI 2024）→ 統計ソフトウェア記載の重要性 → STROBE 22 項目チェック → 「もし今書き直すなら」→ Part 4 で使う新統計手法プレビュー（GLM / Firth / ROC）。
   </div>
 </div>
 `},
@@ -2136,7 +2136,7 @@ OR = 999 は数学的に <strong>OR = ∞ の近似</strong>。CI 1.59–1216 �
   <div class="flow-arrow">→</div>
   <div class="flow-box danger">Step 2<br><small>OR ≥ 2.0 で変数選択</small></div>
   <div class="flow-arrow">→</div>
-  <div class="flow-box danger">Step 3<br><small>多変量モデル<br>（EPV = 4）</small></div>
+  <div class="flow-box danger">Step 3<br><small>多変量モデル<br>（EPV ≈ 3.3）</small></div>
   <div class="flow-arrow">→</div>
   <div class="flow-box danger">Step 4<br><small>新指数構築<br>（OR = 999）</small></div>
   <div class="flow-arrow">→</div>
@@ -2240,6 +2240,193 @@ Royston P, Sauerbrei W. <em>Multivariable Model-Building.</em> Wiley 2008.
 </div>
 `},
 
+/* ============ 3-2a 補論① 多重共線性とは ============ */
+{part:"Part 3", short:"①補論 多重共線性とは", html:`
+<div class="slide-inner">
+<span class="slide-tag">問題 ① の前提 · 1 / 4</span>
+<h2 class="slide-title">因子を同時に入れるなら、まず多重共線性を点検する</h2>
+<p class="slide-lead">
+<strong>多重共線性</strong>とは、ある説明変数が他の説明変数の組合せでほぼ再現でき、<strong class="emphasis">各係数を分離して解釈することがデータだけでは難しい</strong>状態である。2変数の相関が高い場合だけでなく、3変数以上の組合せでも起こる。
+</p>
+
+<div class="grid grid-2">
+<div class="panel red">
+<div class="panel-title">主な害は「必ずバイアス」ではなく、推定の不精確さ</div>
+<div class="article">
+<p>正しく指定されたモデルであれば、多重共線性<strong>そのもの</strong>が必ず系統的バイアスを生むわけではない。問題は、情報行列が悪条件化して、各係数を分けて推定する情報が足りなくなること。</p>
+<ul class="bullet">
+  <li>標準誤差と 95% CI が大きくなる</li>
+  <li>標本を少し替えるだけで OR の大きさ・符号が揺れる</li>
+  <li>「この係数だけが明確に重要」と言えなくなる</li>
+</ul>
+<p><strong>別の問題：</strong>選択後推論、測定誤差、モデル誤指定は別途のバイアス源である。完全分離は、通常の最尤推定値が発散し得る別の推定問題として評価する。</p>
+</div>
+</div>
+
+<div class="panel purple">
+<div class="panel-title">予測性能と「因子の解釈」は分けて考える</div>
+<div class="article">
+<p>同じ相関構造の集団で予測するだけなら、AUC や calibration が大きく悪化しないこともある。しかし、各因子の<strong>他の投入変数で条件づけた調整 OR</strong>、採用因子の順位、臨床的な説明は不安定になり得る。</p>
+<p><strong class="emphasis">予測が保てること ≠ 選ばれた因子の個別係数を安定して解釈できること</strong>。強い相関下で LASSO 等が相関群の一部だけを選んでも、選ばれなかった因子に価値がないとは結論できない。</p>
+</div>
+</div>
+</div>
+
+<div class="panel amber">
+<div class="panel-title">Yuasa 2002 に対して言えること／言えないこと</div>
+<div class="article">
+<p>論文にあるのは周辺度数と Table 4 の推定結果であり、個人ごとの説明変数の組合せ、相関行列、VIF / GVIF、条件指数は報告されていない。したがって、<strong>「この研究に多重共線性があった」と断定してはいけない</strong>。</p>
+<p>正確な批判は、<strong>「多重共線性の有無は公開情報から判定不能であり、診断結果も報告されていない」</strong>である。複数の X 線形態因子を同時に入れて、他の投入変数で条件づけた OR を解釈するなら、この報告欠落は重要である。</p>
+</div>
+</div>
+
+<div class="note-box">
+<strong>因子数 ≠ 推定パラメータ数：</strong>たとえば Depth は、通常の基準カテゴリ化で 3 水準なら 2 個の係数を持つ。カテゴリ因子を含むロジスティック回帰では、「因子ごとの単純な相関」だけでなく、実際の<strong>設計行列全体</strong>で多重共線性を評価する。
+</div>
+
+<div class="cite">
+<a href="https://doi.org/10.1080/03610928908830102" target="_blank" rel="noopener">MacKinnon MJ, Puterman ML. <em>Commun Stat Theory Methods</em> 1989;18:3463–3472.</a> ／
+<a href="https://doi.org/10.1186/s41512-021-00115-5" target="_blank" rel="noopener">Leeuwenberg AM et al. <em>Diagn Progn Res</em> 2022;6:1.</a>
+</div>
+</div>
+`},
+
+/* ============ 3-2b 補論② 点検法 ============ */
+{part:"Part 3", short:"①補論 点検法", html:`
+<div class="slide-inner">
+<span class="slide-tag">問題 ① の前提 · 2 / 4</span>
+<h2 class="slide-title">相関表だけでは足りない：何を点検するか</h2>
+<p class="slide-lead">
+相関係数表は入口にすぎない。多重共線性は<strong class="emphasis">複数の説明変数の線形結合</strong>として現れるため、2変数ずつの相関が目立たなくても起こり得る。
+</p>
+
+<div class="grid grid-2">
+<div class="panel">
+<div class="panel-title">診断の順序 ─ 実際に投入するモデルで確認</div>
+<div class="article">
+<p><strong>① 構成概念を先に整理</strong><br>
+同じ概念の重複測定か、代替指標か、それぞれが必要な交絡因子かを、アウトカムを見ずに定義する。</p>
+<p><strong>② 相関表・クロス表をスクリーニングに使う</strong><br>
+連続値なら散布図・相関、カテゴリ値ならクロス表と希少セルを確認。ただし「相関が低いから問題なし」とは言えない。</p>
+<p><strong>③ 設計行列で定量診断</strong><br>
+1 自由度の項は <code>VIF<sub>j</sub> = 1 / (1 − R<sub>j</sub><sup>2</sup>)</code> と <code>tolerance = 1 / VIF</code> を確認する。</p>
+</div>
+</div>
+
+<div class="panel blue">
+<div class="panel-title">カテゴリ因子・ロジットでの注意</div>
+<div class="article">
+<p><strong>多水準カテゴリ因子：</strong>ダミー変数を1本ずつ眺めるのでなく、因子全体の <strong>GVIF</strong> を用いる。自由度が異なる項を比較するときは <code>GVIF<sup>1/(2×df)</sup></code> を併記する。</p>
+<p><strong>ロジスティック回帰：</strong>異常に広い CI、係数の不安定さ、収束警告があれば、推定済み情報行列の<strong>条件指数・分散分解</strong>も確認する。0 / 希少セルと完全・準完全分離を別途診断し、条件指数だけで多重共線性と断定しない。</p>
+<p><strong>再標本化：</strong>Bootstrap で係数の符号・選択因子がどれほど変わるかを確認する。選択の安定性を評価する場合は、各リサンプル内で候補選択とチューニングを最初から再実行する。</p>
+</div>
+</div>
+</div>
+
+<div class="danger-box">
+<strong>誤り：</strong>「相関係数がすべて 0.8 未満だから共線性なし」。<br>
+<strong>正しい姿勢：</strong>相関表は入口、VIF / GVIF と条件指数は補助診断、最終判断は変数が測る概念・CI・再標本化での安定性を合わせて行う。
+</div>
+
+<div class="cite">
+<a href="https://doi.org/10.1080/01621459.1992.10475190" target="_blank" rel="noopener">Fox J, Monette G. <em>J Am Stat Assoc</em> 1992;87:178–183.</a> ／
+<a href="https://doi.org/10.1080/03610929108830558" target="_blank" rel="noopener">Weissfeld LA, Sereika SM. <em>Commun Stat Theory Methods</em> 1991;20:1183–1198.</a>
+</div>
+</div>
+`},
+
+/* ============ 3-2c 補論③ VIF ============ */
+{part:"Part 3", short:"①補論 VIFの誤読", html:`
+<div class="slide-inner">
+<span class="slide-tag">問題 ① の前提 · 3 / 4</span>
+<h2 class="slide-title">VIF 5・10 は「削除の基準」ではない</h2>
+<p class="slide-lead">
+VIF は、他の説明変数との重なりを補助回帰で表す<strong>設計行列の診断値</strong>である。線形回帰では係数分散の膨張倍率と解釈できるが、ロジスティック回帰では情報行列の診断と併用する。便利だが、単独で変数を採否決定する検定ではない。
+</p>
+
+<div class="grid grid-2">
+<div class="panel red">
+<div class="panel-title">よくあるが、統計学的に雑な対応</div>
+<div style="font-size:18px;font-weight:800;color:var(--red);margin:10px 0 14px">VIF &gt; 10 → その変数を削除</div>
+<ul class="bullet">
+  <li>VIF 5 / 10 を機械的な合否線にする</li>
+  <li>VIF が高い変数を、p 値が大きい順に消す</li>
+  <li>残った因子を「真に重要」と呼ぶ</li>
+</ul>
+<div class="danger-box" style="margin-top:12px">これは、交絡因子を落とす、構成概念を変える、選択不確実性を隠す危険がある。</div>
+</div>
+
+<div class="panel green">
+<div class="panel-title">正しい読み方 ─ 要確認の警告灯として使う</div>
+<ol class="num" style="font-size:14px;line-height:1.65">
+  <li>VIF / GVIF の実値と 95% CI の広さを示す</li>
+  <li>その変数が何を測るか、除外したとき何を失うかを説明する</li>
+  <li>分析目的（因果・説明か、予測か）を明示する</li>
+  <li>事前規定した代替モデルを感度分析として併記する</li>
+</ol>
+<div class="ok-box" style="margin-top:12px">O'Brien は、VIF が 10、20、40 以上でも、<strong>その値だけで</strong>変数削除・Ridge・合成指標化を要求しないと警告している。</div>
+</div>
+</div>
+
+<div class="panel">
+<div class="panel-title">このアプリで守る判定原則</div>
+<div class="article">
+<p><strong>VIF は「なぜ相関が生じているかを調べ始める合図」</strong>であって、意思決定を自動化するスイッチではない。完全な重複（同じ得点と構成項目、切片ありで全ダミーを入れる等）ならモデルを再定義する。一方、相関していても独立に必要な交絡因子なら、VIF だけで外してはならない。</p>
+</div>
+</div>
+
+<div class="cite">
+<a href="https://doi.org/10.1007/s11135-006-9018-6" target="_blank" rel="noopener">O'Brien RM. <em>Qual Quant</em> 2007;41:673–690.</a> ／
+<a href="https://doi.org/10.2105/AJPH.79.3.340" target="_blank" rel="noopener">Greenland S. <em>Am J Public Health</em> 1989;79:340–349.</a>
+</div>
+</div>
+`},
+
+/* ============ 3-2d 補論④ 目的別対処 ============ */
+{part:"Part 3", short:"①補論 目的別の対処", html:`
+<div class="slide-inner">
+<span class="slide-tag">問題 ① の前提 · 4 / 4</span>
+<h2 class="slide-title">何をするかは、研究目的で変わる</h2>
+<p class="slide-lead">
+多重共線性への対応は 1 通りではない。<strong class="emphasis">因果・説明のためのモデル</strong>と、<strong class="emphasis">予測性能を最適化するモデル</strong>を混同すると、誤った因子選択になる。
+</p>
+
+<div class="grid grid-2">
+<div class="panel amber">
+<div class="panel-title">因果・説明目的 ─ 交絡を VIF だけで外さない</div>
+<div class="article">
+<p><strong>同じ構成概念の重複測定：</strong>臨床的に最も解釈しやすい 1 指標、または妥当な合成指標を<strong>解析前に</strong>定める。</p>
+<p><strong>両方が必要な交絡因子：</strong>VIF だけで機械的に外さない。推定の不精確さを明示し、事前規定した代替モデルを感度分析として提示する。</p>
+<p><strong>禁止：</strong>単変量 p 値、最終 OR、VIF の大小だけを見て、都合のよい一方を残すこと。</p>
+</div>
+</div>
+
+<div class="panel blue">
+<div class="panel-title">予測目的 ─ 正則化と検証をセットで使う</div>
+<div class="article">
+<p>候補因子が多く相関も強い予測モデルでは、<strong>Ridge / Elastic Net ロジスティック回帰</strong>を、チューニングと内部検証（例：Bootstrap）を組み合わせ、可能なら外部検証も行って検討する。</p>
+<p>Ridge は相関した係数を縮小して安定化しやすい。LASSO は、強い相関下で相関群の一部だけを選ぶことがあり、どれが残るかが不安定になり得る。したがって、選ばれた 1 因子を「唯一の真因子」と解釈してはならない。</p>
+<p><strong>重要：</strong>正則化は予測の安定化手段であり、交絡制御や因果 OR の分離を自動的に解決しない。</p>
+</div>
+</div>
+</div>
+
+<div class="panel red">
+<div class="panel-title">Firth 法との混同を避ける</div>
+<div class="article">
+<p><strong>Firth 法</strong>は、小標本での推定バイアスを軽減し、完全分離では通常の最尤推定が発散する問題に対して有限の推定値を得るための手法である。<strong>説明変数どうしの情報の重なりを診断・解消する手法ではない</strong>。本研究では、完全分離、低 EPV、多重共線性を<strong>別々に</strong>評価する必要がある。</p>
+</div>
+</div>
+
+<div class="cite">
+<a href="https://doi.org/10.1093/oxfordjournals.aje.a116813" target="_blank" rel="noopener">Maldonado G, Greenland S. <em>Am J Epidemiol</em> 1993;138:923–936.</a> ／
+<a href="https://doi.org/10.2307/2347628" target="_blank" rel="noopener">le Cessie S, van Houwelingen JC. <em>Appl Stat</em> 1992;41:191–201.</a> ／
+<a href="https://doi.org/10.18637/jss.v033.i01" target="_blank" rel="noopener">Friedman JH et al. <em>J Stat Softw</em> 2010;33:1–22.</a> ／
+<a href="https://doi.org/10.1111/j.1467-9868.2005.00503.x" target="_blank" rel="noopener">Zou H, Hastie T. <em>J R Stat Soc B</em> 2005;67:301–320.</a>
+</div>
+</div>
+`},
+
 /* ============ 3-3 問題② EPV ============ */
 {part:"Part 3", short:"② EPV 不足", html:`
 <div class="slide-inner">
@@ -2251,7 +2438,7 @@ Royston P, Sauerbrei W. <em>Multivariable Model-Building.</em> Wiley 2008.
 <div class="article">
 <p><strong>統計の話はここから少しだけ難しくなります</strong>。アレルギーが出そうな方は、まずこのコラムだけ読んでください。</p>
 <p>結論からいうと、<strong class="emphasis">サンプル数（人数）が少ないのに、たくさんの予測因子をモデルに入れすぎると、その解析は信頼できなくなる</strong>のです。</p>
-<p>これは料理でいえば、<strong>少ない食材で何品も作ろうとして、どれも中途半端になる</strong>ようなもの。Yuasa 2002 はまさにこの状態でした（44 人のデータで予測因子を 5 〜 9 個も入れた）。</p>
+<p>これは料理でいえば、<strong>少ない食材で何品も作ろうとして、どれも中途半端になる</strong>ようなもの。Yuasa 2002 はまさにこの状態でした。9 因子から 5 因子群を選んだだけでなく、Table 4 では <strong>少なくとも 6 個の回帰係数</strong>を推定している。</p>
 <p>その「サンプルに対して、いくつまで変数を入れていいか」を判定する <strong>とても大事な指標</strong> が EPV です。これを知らずに統計をやると、<strong>どの論文を読んでも信用していいか判断できません</strong>。だからここで一度、ゆっくり身につけておきましょう。</p>
 </div>
 </div>
@@ -2282,11 +2469,12 @@ Royston P, Sauerbrei W. <em>Multivariable Model-Building.</em> Wiley 2008.
   <div style="font-size:13px;color:var(--ink-muted)">イベント数（Difficult 群）</div>
   <div style="font-size:42px;font-weight:900;color:var(--blue)">20</div>
   <div style="font-size:20px;color:var(--ink-muted)">÷</div>
-  <div style="font-size:13px;color:var(--ink-muted)">多変量に投入した変数数</div>
-  <div style="font-size:42px;font-weight:900;color:var(--blue)">5</div>
+  <div style="font-size:13px;color:var(--ink-muted)">推定した回帰係数（自由度）</div>
+  <div style="font-size:42px;font-weight:900;color:var(--blue)">6</div>
   <div style="font-size:20px;color:var(--ink-muted)">=</div>
-  <div style="font-size:48px;font-weight:900;color:var(--red)">EPV = 4.0</div>
-  <div style="font-size:13px;color:var(--ink-muted)">推奨 ≥ 10 に対し <strong class="bad">60% 不足</strong></div>
+  <div style="font-size:48px;font-weight:900;color:var(--red)">EPV ≈ 3.3</div>
+  <div style="font-size:13px;color:var(--ink-muted)">目安 10 に対して約 <strong class="bad">3 分の 1</strong></div>
+  <div style="font-size:11px;line-height:1.45;color:var(--ink-muted);margin-top:8px;text-align:left">Depth は 3 水準なので係数は 2 個。他の 4 因子は各 1 個として、Table 4 は 2 + 1 + 1 + 1 + 1 = 6 パラメータ。<strong>EPV の分母は「因子群の数」ではなく推定パラメータ数</strong>で数える。</div>
 </div>
 </div>
 
@@ -2306,7 +2494,7 @@ Royston P, Sauerbrei W. <em>Multivariable Model-Building.</em> Wiley 2008.
 </div>
 
 <div class="panel">
-<div class="panel-title">EPV = 4 は何を意味するのか？ ─ 具体例で理解</div>
+<div class="panel-title">EPV ≈ 3.3 は何を意味するのか？ ─ 具体例で理解</div>
 <div class="article">
 <p><strong>たとえるなら：</strong>20 枚の写真から 5 つの特徴（変数）を見分ける AI を訓練しようとするのと同じ。どうしても <strong class="emphasis">1 枚 1 枚の特徴を丸暗記してしまう</strong> ため、新しい写真では正しく判断できない。</p>
 <p>Peduzzi ら (1996) はシミュレーションで <strong>EPV = 10</strong> 以下になると：</p>
@@ -2315,7 +2503,7 @@ Royston P, Sauerbrei W. <em>Multivariable Model-Building.</em> Wiley 2008.
   <li>CI のカバレッジ率（真値を含む確率）が <strong>名目の 95% を下回る</strong></li>
   <li>収束しない（無限大になる）ケースが増える</li>
 </ul>
-<p>と報告した。本研究の EPV = 4 はその半分以下 ─ これはもはや<strong>通常のロジスティック回帰を適用すべき状況ではない</strong>。</p>
+<p>と報告した。Table 4 の推定パラメータ数で数えると本研究の EPV は約 3.3 であり、その目安のさらに下 ─ これはもはや<strong>通常のロジスティック回帰を安定して適用できる状況ではない</strong>。</p>
 </div>
 </div>
 
@@ -2523,7 +2711,7 @@ Heinze G, Schemper M. A solution to the problem of separation in logistic regres
   </tbody>
 </table>
 <div class="danger-box" style="margin-top:10px">
-これらは <strong>N = 44 の同一データでの性能</strong>。新規患者に適用すると必ず低下する。EPV = 4 の小標本では楽観バイアスは <strong>非常に大きい</strong>。
+これらは <strong>N = 44 の同一データでの性能</strong>。新規患者に適用すると必ず低下する。EPV ≈ 3.3 の小標本では楽観バイアスは <strong>非常に大きい</strong>。
 </div>
 </div>
 
@@ -6069,7 +6257,7 @@ MediGRAF: Unlocking Electronic Health Records: A Hybrid Graph RAG Approach to Sa
 /* ============ 7-5 参考文献① 題材・統計 ============ */
 {part:"参考文献", short:"① 題材論文・統計手法", html:`
 <div class="slide-inner">
-<span class="slide-tag">REFERENCES 1 / 3</span>
+<span class="slide-tag">REFERENCES 1 / 4</span>
 <h2 class="slide-title">参考文献 ① 題材論文・統計手法</h2>
 
 <div class="panel">
@@ -6104,11 +6292,47 @@ MediGRAF: Unlocking Electronic Health Records: A Hybrid Graph RAG Approach to Sa
 </div>
 `},
 
-/* ============ 7-6 参考文献② ハルシネーション ============ */
-{part:"参考文献", short:"② ハルシネーション・AI 再現性", html:`
+/* ============ 7-6 参考文献② 多重共線性 ============ */
+{part:"参考文献", short:"② 多重共線性・因子選択", html:`
 <div class="slide-inner">
-<span class="slide-tag">REFERENCES 2 / 3</span>
-<h2 class="slide-title">参考文献 ② ハルシネーション・AI 再現性 ★</h2>
+<span class="slide-tag">REFERENCES 2 / 4</span>
+<h2 class="slide-title">参考文献 ② 多重共線性・因子選択</h2>
+<p class="slide-sub">本章で追加した説明は、一般論ではなく、ロジスティック回帰を含む一般化線形モデルと臨床研究の方法論文に基づく。</p>
+
+<div class="grid grid-2">
+<div class="panel">
+<div class="panel-title">定義・診断・VIFの読み方</div>
+<ul class="bullet" style="font-size:12px;line-height:1.55">
+  <li><strong>MacKinnon MJ, Puterman ML.</strong> Collinearity in generalized linear models. <em>Commun Stat Theory Methods</em> 1989;<strong>18</strong>(9):3463–3472. <a href="https://doi.org/10.1080/03610928908830102" target="_blank" rel="noopener">DOI: 10.1080/03610928908830102</a></li>
+  <li><strong>Weissfeld LA, Sereika SM.</strong> A multicollinearity diagnostic for generalized linear models. <em>Commun Stat Theory Methods</em> 1991;<strong>20</strong>(4):1183–1198. <a href="https://doi.org/10.1080/03610929108830558" target="_blank" rel="noopener">DOI: 10.1080/03610929108830558</a><br><span style="color:var(--ink-muted)">→ 二値ロジスティック回帰を含む GLM での条件指数診断。</span></li>
+  <li><strong>Fox J, Monette G.</strong> Generalized collinearity diagnostics. <em>J Am Stat Assoc</em> 1992;<strong>87</strong>(417):178–183. <a href="https://doi.org/10.1080/01621459.1992.10475190" target="_blank" rel="noopener">DOI: 10.1080/01621459.1992.10475190</a><br><span style="color:var(--ink-muted)">→ 多自由度のカテゴリ因子に対する GVIF の原典。</span></li>
+  <li><strong>O'Brien RM.</strong> A caution regarding rules of thumb for variance inflation factors. <em>Qual Quant</em> 2007;<strong>41</strong>(5):673–690. <a href="https://doi.org/10.1007/s11135-006-9018-6" target="_blank" rel="noopener">DOI: 10.1007/s11135-006-9018-6</a><br><span style="color:var(--ink-muted)">→ VIF 5 / 10 を機械的な削除基準にしない根拠。</span></li>
+</ul>
+</div>
+
+<div class="panel">
+<div class="panel-title">因子選択・予測モデルでの対応</div>
+<ul class="bullet" style="font-size:12px;line-height:1.55">
+  <li><strong>Greenland S.</strong> Modeling and variable selection in epidemiologic analysis. <em>Am J Public Health</em> 1989;<strong>79</strong>(3):340–349. <a href="https://doi.org/10.2105/AJPH.79.3.340" target="_blank" rel="noopener">DOI: 10.2105/AJPH.79.3.340</a></li>
+  <li><strong>Maldonado G, Greenland S.</strong> Simulation study of confounder-selection strategies. <em>Am J Epidemiol</em> 1993;<strong>138</strong>(11):923–936. <a href="https://doi.org/10.1093/oxfordjournals.aje.a116813" target="_blank" rel="noopener">DOI: 10.1093/oxfordjournals.aje.a116813</a></li>
+  <li><strong>le Cessie S, van Houwelingen JC.</strong> Ridge estimators in logistic regression. <em>Appl Stat</em> 1992;<strong>41</strong>(1):191–201. <a href="https://doi.org/10.2307/2347628" target="_blank" rel="noopener">DOI: 10.2307/2347628</a></li>
+  <li><strong>Zou H, Hastie T.</strong> Regularization and variable selection via the elastic net. <em>J R Stat Soc B</em> 2005;<strong>67</strong>(2):301–320. <a href="https://doi.org/10.1111/j.1467-9868.2005.00503.x" target="_blank" rel="noopener">DOI: 10.1111/j.1467-9868.2005.00503.x</a></li>
+  <li><strong>Friedman JH, Hastie T, Tibshirani R.</strong> Regularization paths for generalized linear models via coordinate descent. <em>J Stat Softw</em> 2010;<strong>33</strong>(1):1–22. <a href="https://doi.org/10.18637/jss.v033.i01" target="_blank" rel="noopener">DOI: 10.18637/jss.v033.i01</a></li>
+</ul>
+</div>
+</div>
+
+<div class="note-box">
+<strong>臨床予測での補足：</strong>Leeuwenberg AM, van Smeden M, Langendijk JA, et al. Performance of binary prediction models in high-correlation low-dimensional settings: a comparison of methods. <em>Diagn Progn Res</em> 2022;6:1. <a href="https://doi.org/10.1186/s41512-021-00115-5" target="_blank" rel="noopener">DOI: 10.1186/s41512-021-00115-5</a> ─ 強い共線性では予測性能より、係数・選択の安定性が問題になり得ることをシミュレーションで検討。
+</div>
+</div>
+`},
+
+/* ============ 7-7 参考文献③ ハルシネーション ============ */
+{part:"参考文献", short:"③ ハルシネーション・AI 再現性", html:`
+<div class="slide-inner">
+<span class="slide-tag">REFERENCES 3 / 4</span>
+<h2 class="slide-title">参考文献 ③ ハルシネーション・AI 再現性 ★</h2>
 
 <div class="panel purple">
 <div class="panel-title">★★ 最重要：ハルシネーション理論</div>
@@ -6151,11 +6375,11 @@ MediGRAF: Unlocking Electronic Health Records: A Hybrid Graph RAG Approach to Sa
 </div>
 `},
 
-/* ============ 7-7 参考文献③ 倫理・クロージング ============ */
-{part:"参考文献", short:"③ 倫理・閉会", html:`
+/* ============ 7-8 参考文献④ 倫理・クロージング ============ */
+{part:"参考文献", short:"④ 倫理・閉会", html:`
 <div class="slide-inner">
-<span class="slide-tag">REFERENCES 3 / 3</span>
-<h2 class="slide-title">参考文献 ③ AI 倫理・開示ガイドライン</h2>
+<span class="slide-tag">REFERENCES 4 / 4</span>
+<h2 class="slide-title">参考文献 ④ AI 倫理・開示ガイドライン</h2>
 
 <div class="panel green">
 <div class="panel-title">AI 使用の開示ガイドライン</div>
